@@ -413,6 +413,19 @@
   }
   .pattern-text strong { color: var(--accent); font-weight: 600; }
 
+  /* Notification indicator */
+  .notif-indicator {
+    position: fixed; bottom: 16px; left: 16px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 12px;
+    color: var(--text-muted); font-size: 11px; font-family: var(--font);
+    cursor: pointer; display: flex; align-items: center; gap: 6px;
+    z-index: 30; transition: all 0.2s;
+  }
+  .notif-indicator:hover { color: var(--text-bright); border-color: var(--accent); }
+  .notif-indicator.granted { color: var(--accent); border-color: var(--accent); }
+  .notif-indicator.denied { color: #f87171; border-color: #f87171; }
+
   /* Tiny score chip on completed task cards */
   .task-score-chip {
     display: inline-flex; align-items: center; gap: 4px;
@@ -1042,32 +1055,94 @@ function suggestForDistraction(d) {
   return map[d] || "";
 }
 
+// ---- Sistema de notificaciones del navegador ----
+let notificationPermission = "default";
+
+function requestNotificationPermission() {
+  if (!("Notification" in window)) return;
+  if (Notification.permission === "default") {
+    Notification.requestPermission().then(perm => {
+      notificationPermission = perm;
+    });
+  } else {
+    notificationPermission = Notification.permission;
+  }
+}
+
+function showSystemNotification(title, body, tag) {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  try {
+    const n = new Notification(title, {
+      body: body,
+      tag: tag || "mi-dia",
+      icon: "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%235a3780'/><text x='50' y='65' text-anchor='middle' font-size='50' fill='white' font-family='Arial' font-weight='bold'>■</text></svg>",
+      silent: true, // we play our own sound
+    });
+    // Auto close after 8s
+    setTimeout(() => n.close(), 8000);
+    n.onclick = () => { window.focus(); n.close(); };
+  } catch(e) { console.warn("Notification error:", e); }
+}
+
 // Audio
 function playSound(type) {
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
     const now = ctx.currentTime;
     if (type === "task-end") {
-      [523.25, 659.25, 783.99].forEach((freq, i) => {
+      // Alarma suave de ~5 segundos: melodía repetida 3 veces con tono cálido
+      // Notas: Mi-Sol-Si-Sol (acorde Em7) tranquilo
+      const melody = [
+        { freq: 659.25, time: 0.0,  duration: 0.5 }, // Mi5
+        { freq: 783.99, time: 0.4,  duration: 0.5 }, // Sol5
+        { freq: 987.77, time: 0.8,  duration: 0.8 }, // Si5 (sostenida)
+        { freq: 659.25, time: 1.8,  duration: 0.5 }, // Mi5
+        { freq: 783.99, time: 2.2,  duration: 0.5 }, // Sol5
+        { freq: 987.77, time: 2.6,  duration: 0.8 }, // Si5
+        { freq: 659.25, time: 3.6,  duration: 0.5 }, // Mi5
+        { freq: 783.99, time: 4.0,  duration: 0.5 }, // Sol5
+        { freq: 987.77, time: 4.4,  duration: 0.6 }, // Si5 (final más corta)
+      ];
+      melody.forEach(note => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
-        osc.frequency.value = freq;
+        osc.type = "sine"; // tono suave, no áspero
+        osc.frequency.value = note.freq;
         osc.connect(gain); gain.connect(ctx.destination);
-        gain.gain.setValueAtTime(0.0001, now + i * 0.15);
-        gain.gain.exponentialRampToValueAtTime(0.18, now + i * 0.15 + 0.01);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.15 + 0.3);
-        osc.start(now + i * 0.15); osc.stop(now + i * 0.15 + 0.3);
+        const t0 = now + note.time;
+        // Envolvente suave: fade in 50ms, sostener, fade out 200ms
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.exponentialRampToValueAtTime(0.15, t0 + 0.05);
+        gain.gain.setValueAtTime(0.15, t0 + note.duration - 0.2);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + note.duration);
+        osc.start(t0);
+        osc.stop(t0 + note.duration);
       });
     } else if (type === "break-end") {
-      [392, 523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => {
+      // Alarma tranquila de 5 segundos para volver del break
+      // Tono ascendente suave: Do-Mi-Sol (acorde C mayor) repetido
+      const melody = [
+        { freq: 523.25, time: 0.0,  duration: 0.6 }, // Do5
+        { freq: 659.25, time: 0.5,  duration: 0.6 }, // Mi5
+        { freq: 783.99, time: 1.0,  duration: 1.0 }, // Sol5 sostenida
+        { freq: 523.25, time: 2.2,  duration: 0.6 }, // Do5
+        { freq: 659.25, time: 2.7,  duration: 0.6 }, // Mi5
+        { freq: 783.99, time: 3.2,  duration: 1.0 }, // Sol5 sostenida
+        { freq: 1046.5, time: 4.3,  duration: 0.7 }, // Do6 (octava arriba, cierre)
+      ];
+      melody.forEach(note => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
-        osc.frequency.value = freq;
+        osc.type = "sine";
+        osc.frequency.value = note.freq;
         osc.connect(gain); gain.connect(ctx.destination);
-        gain.gain.setValueAtTime(0.0001, now + i * 0.1);
-        gain.gain.exponentialRampToValueAtTime(0.2, now + i * 0.1 + 0.01);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.1 + 0.25);
-        osc.start(now + i * 0.1); osc.stop(now + i * 0.1 + 0.25);
+        const t0 = now + note.time;
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.exponentialRampToValueAtTime(0.18, t0 + 0.05);
+        gain.gain.setValueAtTime(0.18, t0 + note.duration - 0.2);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + note.duration);
+        osc.start(t0);
+        osc.stop(t0 + note.duration);
       });
     } else if (type === "nudge") {
       const osc = ctx.createOscillator();
@@ -1404,6 +1479,12 @@ function startBreakTimer() {
     if (remaining <= 0) {
       stopBreakTimer();
       playSound("break-end");
+      const nextTask = getTopPriority();
+      showSystemNotification(
+        "Descanso terminado ☕",
+        nextTask ? `Volvé al foco. Próximo: ${nextTask.name}` : "Volvé al foco.",
+        "break-end"
+      );
       // Show "back to work" state in the overlay
       const overlay = document.getElementById("break-overlay");
       if (overlay) {
@@ -1516,10 +1597,15 @@ function renderTimer() {
       }
       const warn = document.getElementById("focus-warning");
       if (warn) warn.style.display = progress > 100 ? "block" : "none";
-      // Auto pomodoro: when reaches 100%, play sound once
+      // Auto pomodoro: when reaches 100%, play sound + system notification once
       if (progress >= 100 && !t._reachedEstimate) {
         t._reachedEstimate = true;
         playSound("task-end");
+        showSystemNotification(
+          "Tiempo cumplido ⏱",
+          `"${t.name}" llegó a su tiempo estimado (${formatEst(t.estimateMin)}). ¿Cerrar o seguir?`,
+          "task-time-up-" + t.id
+        );
       }
     }
   }
@@ -2029,12 +2115,54 @@ function renderDeepToggle() {
 function postRender() {
   renderBreakOverlay();
   renderDeepToggle();
+  renderNotifIndicator();
   document.body.classList.toggle("deep", state.deepMode);
+}
+
+function renderNotifIndicator() {
+  const existing = document.getElementById("notif-indicator");
+  if (existing) existing.remove();
+  if (!("Notification" in window)) return;
+  const perm = Notification.permission;
+  const btn = document.createElement("button");
+  btn.id = "notif-indicator";
+  btn.className = "notif-indicator " + (perm === "granted" ? "granted" : perm === "denied" ? "denied" : "");
+  if (perm === "granted") {
+    btn.innerHTML = "● Notificaciones activas";
+    btn.title = "Vas a recibir alertas del sistema";
+  } else if (perm === "denied") {
+    btn.innerHTML = "○ Notificaciones bloqueadas";
+    btn.title = "Habilitalas desde la configuración del navegador";
+  } else {
+    btn.innerHTML = "○ Activar notificaciones";
+  }
+  btn.onclick = () => {
+    if (perm === "default") {
+      Notification.requestPermission().then(p => { notificationPermission = p; render(); });
+    } else if (perm === "denied") {
+      alert("Las notificaciones están bloqueadas. Para activarlas, hacé clic en el ícono de candado al lado de la URL y permitilas.");
+    } else {
+      // Test
+      showSystemNotification("Mi Día funciona ✓", "Vas a recibir alertas así.", "test");
+    }
+  };
+  document.body.appendChild(btn);
 }
 
 // Init
 load();
 render();
+
+// Request notification permission on first interaction (browsers require user gesture)
+document.addEventListener("click", function initNotifications() {
+  requestNotificationPermission();
+  document.removeEventListener("click", initNotifications);
+}, { once: true });
+
+// Also check existing permission state
+if ("Notification" in window) {
+  notificationPermission = Notification.permission;
+}
 </script>
 </body>
 </html>
