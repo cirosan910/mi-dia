@@ -780,6 +780,66 @@
     color: var(--text-void); font-size: 13.5px; line-height: 1.7;
   }
 
+  /* Proyecto: texto libre */
+  .proj-input {
+    width: 130px; padding: 9px 12px; background: var(--surface2);
+    border: 1px solid var(--border); border-radius: 8px;
+    color: var(--text-bright); font-size: 13px; font-family: var(--font);
+    outline: none; transition: border-color 0.15s;
+  }
+  .proj-input::placeholder { color: var(--text-void); }
+  .proj-input:focus { border-color: var(--accent); }
+
+  /* Tiempo: picker tipo iPhone */
+  .tp-wrap { position: relative; }
+  .tp-trigger {
+    padding: 9px 14px; background: var(--surface2);
+    border: 1px solid var(--border); border-radius: 8px;
+    color: var(--text-bright); font-size: 13px; font-family: var(--mono);
+    cursor: pointer; min-width: 78px; text-align: center;
+    transition: border-color 0.15s;
+  }
+  .tp-trigger:hover, .tp-trigger.open { border-color: var(--accent); }
+
+  .tp-pop {
+    position: absolute; top: calc(100% + 8px); left: 0; z-index: 60;
+    background: var(--surface); border: 1px solid var(--surface2);
+    border-radius: 14px; padding: 10px 12px 12px;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.6);
+  }
+  .tp-stage { position: relative; display: flex; align-items: center; gap: 2px; }
+  .tp-band {
+    position: absolute; left: 0; right: 0; top: 68px; height: 34px;
+    background: var(--surface2); border-radius: 8px; pointer-events: none;
+  }
+  .tp-col {
+    position: relative; z-index: 1;
+    height: 170px; width: 54px; overflow-y: scroll;
+    scroll-snap-type: y mandatory; scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tp-col::-webkit-scrollbar { display: none; }
+  .tp-col-pad { height: 68px; }
+  .tp-opt {
+    height: 34px; line-height: 34px;
+    /* el snap se ancla restando el pad, así el primer valor puede quedar en la banda */
+    scroll-snap-align: start; scroll-margin-top: 68px;
+    text-align: center; font-family: var(--mono); font-size: 15px;
+    color: var(--text-void); transition: color 0.12s;
+  }
+  .tp-opt.sel { color: var(--text-bright); }
+  .tp-unit {
+    position: relative; z-index: 1; font-size: 11px; color: var(--text-muted);
+    font-family: var(--font); padding-top: 2px;
+  }
+  .tp-done {
+    display: block; width: 100%; margin-top: 8px; padding: 8px;
+    background: var(--accent); border: none; border-radius: 8px;
+    color: #fff; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    font-family: var(--font);
+  }
+  .tp-backdrop { position: fixed; inset: 0; z-index: 55; }
+
   /* Puente Agenda → Planificar */
   .ag-pick { margin-bottom: 18px; }
   .ag-pick-head {
@@ -2261,6 +2321,106 @@ function setHourlyRate(val) {
   }
 }
 
+/* ---- Proyecto de texto libre ----
+   CATEGORIES son los proyectos con color fijo. Cualquier nombre nuevo
+   recibe un color estable derivado del propio texto. ---- */
+
+const PROJ_PALETTE = ["#22d3ee","#a78bfa","#fb923c","#f472b6","#4ade80","#facc15","#60a5fa","#f87171"];
+
+function getCategoryColor(name) {
+  if (!name) return "var(--text-muted)";
+  if (CATEGORIES[name]) return CATEGORIES[name].color;
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+  return PROJ_PALETTE[hash % PROJ_PALETTE.length];
+}
+
+// Proyectos ya usados: los fijos + los que aparezcan en las tareas de hoy
+function knownProjects() {
+  const set = new Set(Object.keys(CATEGORIES));
+  state.tasks.forEach(t => { if (t.category) set.add(t.category); });
+  return [...set];
+}
+
+/* ---- Tiempo: picker de ruedas tipo iPhone ---- */
+
+const TP_ITEM_H = 34;
+const TP_HOURS = Array.from({ length: 13 }, (_, i) => i);          // 0..12 h
+const TP_MINS = Array.from({ length: 12 }, (_, i) => i * 5);       // 0..55 en pasos de 5
+let tpOpen = false;
+
+function tpParts() {
+  const total = parseInt(state.newEstimate) || 30;
+  return { h: Math.min(12, Math.floor(total / 60)), m: Math.round((total % 60) / 5) * 5 % 60 };
+}
+
+function tpColumn(id, values, selected, fmt) {
+  const col = h("div", { className: "tp-col", id });
+  col.appendChild(h("div", { className: "tp-col-pad" }));
+  values.forEach(v => {
+    col.appendChild(h("div", { className: "tp-opt" + (v === selected ? " sel" : ""), "data-v": String(v) }, fmt(v)));
+  });
+  col.appendChild(h("div", { className: "tp-col-pad" }));
+  return col;
+}
+
+// Lee la posición de scroll de una columna y devuelve el valor centrado
+function tpRead(col, values) {
+  const idx = Math.max(0, Math.min(values.length - 1, Math.round(col.scrollTop / TP_ITEM_H)));
+  return values[idx];
+}
+
+function tpCommit() {
+  const hc = document.getElementById("tp-h"), mc = document.getElementById("tp-m");
+  if (!hc || !mc) return;
+  const total = tpRead(hc, TP_HOURS) * 60 + tpRead(mc, TP_MINS);
+  state.newEstimate = String(Math.max(5, total)); // mínimo 5 minutos
+  const trig = document.getElementById("tp-trigger");
+  if (trig) trig.textContent = formatEst(parseInt(state.newEstimate));
+  [[hc, TP_HOURS], [mc, TP_MINS]].forEach(([col, vals]) => {
+    const cur = tpRead(col, vals);
+    col.querySelectorAll(".tp-opt").forEach(o => o.classList.toggle("sel", Number(o.dataset.v) === cur));
+  });
+  save();
+}
+
+function renderTimePicker() {
+  const wrap = h("div", { className: "tp-wrap" });
+  const trigger = h("button", {
+    className: "tp-trigger" + (tpOpen ? " open" : ""), id: "tp-trigger",
+    onClick: (e) => { e.preventDefault(); tpOpen = !tpOpen; render(); }
+  }, formatEst(parseInt(state.newEstimate) || 30));
+  wrap.appendChild(trigger);
+
+  if (tpOpen) {
+    const { h: hh, m: mm } = tpParts();
+    const hCol = tpColumn("tp-h", TP_HOURS, hh, v => String(v));
+    const mCol = tpColumn("tp-m", TP_MINS, mm, v => String(v).padStart(2, "0"));
+    [hCol, mCol].forEach(c => c.addEventListener("scroll", () => {
+      clearTimeout(c._t);
+      c._t = setTimeout(tpCommit, 90);
+    }));
+
+    const pop = h("div", { className: "tp-pop", onClick: (e) => e.stopPropagation() },
+      h("div", { className: "tp-stage" },
+        h("div", { className: "tp-band" }),
+        hCol, h("span", { className: "tp-unit" }, "h"),
+        mCol, h("span", { className: "tp-unit" }, "min")
+      ),
+      h("button", { className: "tp-done", onClick: (e) => { e.preventDefault(); tpCommit(); tpOpen = false; render(); } }, "Listo")
+    );
+    wrap.appendChild(h("div", { className: "tp-backdrop", onClick: () => { tpCommit(); tpOpen = false; render(); } }));
+    wrap.appendChild(pop);
+
+    // Posicionar las ruedas en el valor actual (después de montar en el DOM)
+    setTimeout(() => {
+      hCol.scrollTop = TP_HOURS.indexOf(hh) * TP_ITEM_H;
+      mCol.scrollTop = TP_MINS.indexOf(mm) * TP_ITEM_H;
+    }, 0);
+  }
+  return wrap;
+}
+
 function h(tag, attrs, ...children) {
   const el = document.createElement(tag);
   if (attrs) Object.entries(attrs).forEach(([k, v]) => {
@@ -2313,7 +2473,7 @@ function renderMain() {
 
   // Quick start banner (only in plan phase, with pending tasks, not running)
   if (state.phase === "plan" && top && !state.isRunning && !getActiveTask()) {
-    const cat = CATEGORIES[top.category] || { color: "var(--text-muted)" };
+    const cat = { color: getCategoryColor(top.category) };
     const banner = h("div", { className: "quick-start" },
       h("div", { className: "quick-start-info" },
         h("div", { className: "quick-start-label" }, "Empezar ahora"),
@@ -2424,21 +2584,21 @@ function renderMain() {
     });
     desc.value = state.newDesc;
 
-    const estSelect = h("select", { onChange: (e) => { state.newEstimate = e.target.value; } },
-      ...ESTIMATE_OPTIONS.map(v => {
-        const opt = h("option", { value: String(v) }, formatEst(v));
-        if (String(v) === state.newEstimate) opt.selected = true;
-        return opt;
-      })
-    );
+    const estSelect = renderTimePicker();
 
-    const catSelect = h("select", { className: "cat-select", onChange: (e) => { state.newCategory = e.target.value; } },
-      ...Object.keys(CATEGORIES).map(name => {
-        const opt = h("option", { value: name }, name);
-        if (name === state.newCategory) opt.selected = true;
-        return opt;
-      })
+    // Proyecto: texto libre, con sugerencias de los ya usados
+    const catList = h("datalist", { id: "proj-list" },
+      ...knownProjects().map(name => h("option", { value: name }))
     );
+    const catSelect = h("div", { style: { display: "flex", alignItems: "center" } },
+      h("input", {
+        className: "proj-input", type: "text", placeholder: "Escribí uno…",
+        list: "proj-list", autocomplete: "off",
+        onInput: (e) => { state.newCategory = e.target.value; },
+      }),
+      catList
+    );
+    catSelect.firstChild.value = state.newCategory;
 
     const priBtns = h("div", { className: "priority-btns" },
       ...Object.entries(PRIORITIES).map(([key, {label, color}]) => {
@@ -2642,7 +2802,7 @@ function renderTaskCard(task, showActions) {
   const curSec = getTaskCurrentSeconds(task);
   const progress = (curSec / (task.estimateMin * 60)) * 100;
   const pri = PRIORITIES[task.priority];
-  const cat = CATEGORIES[task.category] || { color: "var(--text-muted)" };
+  const cat = { color: getCategoryColor(task.category) };
 
   const card = h("div", { className: `task-card${task.done ? " done" : ""}${isActive && state.isRunning ? " active" : ""}` },
     h("div", { className: "task-row" },
