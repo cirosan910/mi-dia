@@ -672,6 +672,153 @@
   }
   .btn-reset:hover { border-color: var(--red); color: var(--red); }
 
+  /* ============ AGENDA (sección independiente) ============ */
+  .ag-datehead {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding-bottom: 12px; margin-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  .ag-datehead-day {
+    font-size: 20px; font-weight: 600; color: var(--text-bright);
+    letter-spacing: -0.01em;
+  }
+  .ag-datehead-count { font-family: var(--mono); font-size: 12px; color: var(--text-muted); }
+  .ag-datehead-count strong { color: var(--green); font-weight: 500; }
+
+  .ag-alert {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 14px 16px; margin-bottom: 18px;
+    background: rgba(248,113,113,0.07);
+    border: 1px solid rgba(248,113,113,0.25);
+    border-radius: 12px;
+  }
+  .ag-alert.soft {
+    background: rgba(250,204,21,0.06);
+    border-color: rgba(250,204,21,0.22);
+  }
+  .ag-alert-icon { font-size: 15px; line-height: 1.3; color: var(--red); }
+  .ag-alert.soft .ag-alert-icon { color: var(--yellow); }
+  .ag-alert-title { font-size: 13px; font-weight: 600; color: var(--text-bright); margin-bottom: 3px; }
+  .ag-alert-text { font-size: 12px; color: var(--text-dim); line-height: 1.5; }
+
+  .ag-add { display: flex; gap: 8px; margin-bottom: 22px; }
+  .ag-add-input {
+    flex: 1; padding: 13px 15px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 10px;
+    color: var(--text-bright); font-size: 14px; font-family: var(--font);
+    outline: none; transition: border-color 0.15s;
+  }
+  .ag-add-input::placeholder { color: var(--text-void); }
+  .ag-add-input:focus { border-color: var(--accent); }
+  .ag-add-btn {
+    padding: 0 20px; background: var(--accent); border: none; border-radius: 10px;
+    color: #fff; font-size: 18px; font-weight: 500; cursor: pointer;
+    font-family: var(--font); transition: filter 0.15s;
+  }
+  .ag-add-btn:hover { filter: brightness(1.25); }
+
+  .ag-group-label {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--text-ghost);
+    margin: 22px 0 10px;
+  }
+  .ag-group-label:first-child { margin-top: 0; }
+  .ag-group-label.warn { color: var(--red); }
+
+  .ag-item {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 13px 15px; margin-bottom: 8px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; transition: border-color 0.15s, opacity 0.2s;
+  }
+  .ag-item:hover { border-color: var(--surface2); }
+  .ag-item.carried { border-left: 2px solid var(--yellow); }
+  .ag-item.stale { border-left: 2px solid var(--red); }
+  .ag-item.done { opacity: 0.58; }
+  .ag-item.done:hover { opacity: 0.85; }
+
+  .ag-check {
+    flex-shrink: 0; width: 19px; height: 19px; margin-top: 1px;
+    border: 1.5px solid var(--text-void); border-radius: 6px;
+    background: transparent; cursor: pointer; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+    color: transparent; font-size: 11px; line-height: 1;
+    transition: all 0.15s;
+  }
+  .ag-check:hover { border-color: var(--green); }
+  .ag-check.on { background: var(--green); border-color: var(--green); color: #0a0a0b; }
+
+  .ag-item-body { flex: 1; min-width: 0; }
+  .ag-item-text {
+    font-size: 14px; color: var(--text); line-height: 1.45;
+    word-break: break-word;
+  }
+  .ag-item.done .ag-item-text { text-decoration: line-through; color: var(--text-muted); }
+  .ag-item-meta {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin-top: 5px; font-size: 10px; font-family: var(--mono); color: var(--text-void);
+  }
+  .ag-badge {
+    padding: 2px 7px; border-radius: 5px; font-size: 9.5px;
+    letter-spacing: 0.04em; font-weight: 500;
+    background: rgba(250,204,21,0.12); color: var(--yellow);
+  }
+  .ag-badge.stale { background: rgba(248,113,113,0.13); color: var(--red); }
+
+  .ag-del {
+    flex-shrink: 0; background: none; border: none; cursor: pointer;
+    color: var(--text-void); font-size: 15px; line-height: 1; padding: 2px 4px;
+    opacity: 0; transition: opacity 0.15s, color 0.15s;
+  }
+  .ag-item:hover .ag-del { opacity: 1; }
+  .ag-del:hover { color: var(--red); }
+
+  .ag-empty {
+    text-align: center; padding: 44px 20px;
+    color: var(--text-void); font-size: 13.5px; line-height: 1.7;
+  }
+
+  /* Historial */
+  .ag-hist { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--border); }
+  .ag-hist-title {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--text-ghost); margin-bottom: 14px;
+  }
+  .ag-day {
+    border: 1px solid var(--border); border-radius: 10px;
+    margin-bottom: 8px; overflow: hidden; background: var(--surface);
+  }
+  .ag-day-head {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 15px; cursor: pointer; user-select: none;
+  }
+  .ag-day-head:hover { background: var(--surface2); }
+  .ag-day-arrow {
+    color: var(--text-void); font-size: 9px; width: 10px;
+    transition: transform 0.18s;
+  }
+  .ag-day.open .ag-day-arrow { transform: rotate(90deg); }
+  .ag-day-date { flex: 1; font-size: 13px; color: var(--text-dim); }
+  .ag-day-score { font-family: var(--mono); font-size: 11.5px; color: var(--text-muted); }
+  .ag-day-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .ag-day-body { padding: 0 15px 13px 37px; }
+  .ag-day-row {
+    display: flex; align-items: baseline; gap: 9px;
+    font-size: 12.5px; padding: 4px 0; line-height: 1.4;
+  }
+  .ag-day-row .mark { font-size: 10px; width: 11px; flex-shrink: 0; }
+  .ag-day-row.ok .mark { color: var(--green); }
+  .ag-day-row.ok span { color: var(--text-muted); text-decoration: line-through; }
+  .ag-day-row.miss .mark { color: var(--red); }
+  .ag-day-row.miss span { color: var(--text-dim); }
+  .ag-hist-more {
+    display: block; margin: 14px auto 0; padding: 8px 18px;
+    background: transparent; border: 1px solid var(--surface2);
+    border-radius: 8px; color: var(--text-ghost); font-size: 11.5px;
+    cursor: pointer; font-family: var(--font);
+  }
+  .ag-hist-more:hover { border-color: var(--accent); color: var(--text-dim); }
+
   @media (max-width: 500px) {
     .stats { grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
     .stat-card { padding: 12px; }
@@ -681,6 +828,8 @@
     .focus-time { font-size: 36px; }
     .review-times { flex-direction: column; gap: 4px; }
     .summary-grid { gap: 8px; }
+    .ag-del { opacity: 1; }
+    .ag-datehead-day { font-size: 17px; }
   }
 </style>
 </head>
@@ -810,6 +959,313 @@ function archiveDay(snapshot) {
     if (history.length > 30) history.shift();
     localStorage.setItem("mi-dia-history", JSON.stringify(history));
   } catch(e) {}
+}
+
+/* ==========================================================================
+   AGENDA — sección independiente.
+   Almacenamiento propio (mi-dia-agenda), ciclo de día propio.
+   No toca state.tasks, archiveDay(), load() ni resetDay().
+   Regla central: nada se borra al cambiar de día. Lo no hecho se arrastra.
+   ========================================================================== */
+
+const AG_KEY = "mi-dia-agenda";
+const AG_NOTIF_KEY = "mi-dia-agenda-notified";
+const AG_MAX_HISTORY = 90;
+const AG_STALE_DAYS = 3;
+
+let agenda = { date: null, items: [], history: [] };
+let agendaUI = { openDays: {}, histLimit: 7 };
+
+function agendaToday() { return new Date().toDateString(); }
+
+function agendaDaysBetween(fromStr, toStr) {
+  const a = new Date(fromStr), b = new Date(toStr);
+  if (isNaN(a) || isNaN(b)) return 1;
+  a.setHours(0,0,0,0); b.setHours(0,0,0,0);
+  return Math.max(1, Math.round((b - a) / 86400000));
+}
+
+function agendaSave() {
+  try { localStorage.setItem(AG_KEY, JSON.stringify(agenda)); }
+  catch(e) { console.warn("agenda save", e); }
+}
+
+function agendaLoad() {
+  try {
+    const raw = localStorage.getItem(AG_KEY);
+    if (raw) {
+      const a = JSON.parse(raw);
+      agenda.date = a.date || null;
+      agenda.items = Array.isArray(a.items) ? a.items : [];
+      agenda.history = Array.isArray(a.history) ? a.history : [];
+    }
+  } catch(e) { console.warn("agenda load", e); }
+  agendaRollover();
+}
+
+// Cierra el día anterior: archiva TODO (hecho y no hecho) y arrastra lo pendiente.
+// Devuelve true si hubo cambio de día.
+function agendaRollover() {
+  const today = agendaToday();
+  if (!agenda.date) { agenda.date = today; agendaSave(); return false; }
+  if (agenda.date === today) return false;
+
+  const gap = agendaDaysBetween(agenda.date, today);
+
+  if (agenda.items.length > 0) {
+    agenda.history.unshift({
+      date: agenda.date,
+      items: agenda.items.map(it => ({
+        text: it.text,
+        done: !!it.done,
+        carryCount: it.carryCount || 0,
+      })),
+    });
+    while (agenda.history.length > AG_MAX_HISTORY) agenda.history.pop();
+  }
+
+  // Lo no hecho pasa al día de hoy, sumando los días que lleva rebotando
+  agenda.items = agenda.items
+    .filter(it => !it.done)
+    .map(it => Object.assign({}, it, { carryCount: (it.carryCount || 0) + gap, completedAt: null }));
+
+  agenda.date = today;
+  try { localStorage.removeItem(AG_NOTIF_KEY); } catch(e) {}
+  agendaSave();
+  return true;
+}
+
+function agendaCarried() { return agenda.items.filter(it => !it.done && (it.carryCount || 0) > 0); }
+function agendaStale()   { return agenda.items.filter(it => !it.done && (it.carryCount || 0) >= AG_STALE_DAYS); }
+
+// Avisa una sola vez por día si hay algo arrastrado
+function agendaNotifyCarried() {
+  const carried = agendaCarried();
+  if (carried.length === 0) return;
+  try {
+    if (localStorage.getItem(AG_NOTIF_KEY) === agendaToday()) return;
+    localStorage.setItem(AG_NOTIF_KEY, agendaToday());
+  } catch(e) {}
+  const stale = agendaStale();
+  const oldest = carried.slice().sort((a,b) => (b.carryCount||0) - (a.carryCount||0))[0];
+  const title = stale.length > 0
+    ? `${stale.length} ${stale.length === 1 ? "tarea atrasada" : "tareas atrasadas"}`
+    : `${carried.length} ${carried.length === 1 ? "pendiente" : "pendientes"} de días anteriores`;
+  const d = oldest.carryCount || 1;
+  showSystemNotification(title, `"${oldest.text}" viene arrastrándose hace ${d} ${d === 1 ? "día" : "días"}.`, "agenda-carried");
+}
+
+function agendaAdd() {
+  const el = document.getElementById("ag-input");
+  const text = (el ? el.value : "").trim();
+  if (!text) return;
+  agenda.items.push({
+    id: Date.now() + Math.floor(Math.random() * 1000),
+    text,
+    done: false,
+    createdOn: agendaToday(),
+    carryCount: 0,
+    completedAt: null,
+  });
+  agendaSave();
+  render();
+  const next = document.getElementById("ag-input");
+  if (next) { next.value = ""; next.focus(); }
+}
+
+function agendaToggle(id) {
+  const it = agenda.items.find(x => x.id === id);
+  if (!it) return;
+  it.done = !it.done;
+  it.completedAt = it.done ? formatClock(new Date()) : null;
+  if (it.done) playSound("task-end");
+  agendaSave();
+  render();
+}
+
+function agendaDelete(id) {
+  const it = agenda.items.find(x => x.id === id);
+  if (!it) return;
+  if ((it.carryCount || 0) > 0 && !it.done) {
+    const d = it.carryCount;
+    if (!confirm(`"${it.text}" viene arrastrándose hace ${d} ${d === 1 ? "día" : "días"}.\n\n¿Borrarla sin hacerla?`)) return;
+  }
+  agenda.items = agenda.items.filter(x => x.id !== id);
+  agendaSave();
+  render();
+}
+
+function agendaToggleDay(key) {
+  agendaUI.openDays[key] = !agendaUI.openDays[key];
+  render();
+}
+
+function agendaMoreHistory() {
+  agendaUI.histLimit += 14;
+  render();
+}
+
+function agendaLongDate(d) {
+  const days = ["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"];
+  const months = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+  return `${days[d.getDay()]} ${d.getDate()} de ${months[d.getMonth()]}`;
+}
+
+function agendaShortDate(dateStr) {
+  const d = new Date(dateStr);
+  if (isNaN(d)) return dateStr;
+  const days = ["dom","lun","mar","mié","jue","vie","sáb"];
+  const months = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+  return `${days[d.getDay()]} ${d.getDate()} ${months[d.getMonth()]}`;
+}
+
+function agendaItemEl(it) {
+  const carry = it.carryCount || 0;
+  const cls = "ag-item" + (it.done ? " done" : carry >= AG_STALE_DAYS ? " stale" : carry > 0 ? " carried" : "");
+
+  const meta = [];
+  if (!it.done && carry > 0) {
+    meta.push(h("span", { className: "ag-badge" + (carry >= AG_STALE_DAYS ? " stale" : "") },
+      `⟲ ${carry} ${carry === 1 ? "día" : "días"}`));
+  }
+  if (!it.done && carry > 0 && it.createdOn) {
+    meta.push(h("span", null, `desde ${agendaShortDate(it.createdOn)}`));
+  }
+  if (it.done && it.completedAt) {
+    meta.push(h("span", null, `✓ ${it.completedAt}`));
+  }
+
+  return h("div", { className: cls },
+    h("button", {
+      className: "ag-check" + (it.done ? " on" : ""),
+      onClick: () => agendaToggle(it.id),
+      title: it.done ? "Desmarcar" : "Marcar como hecha",
+    }, it.done ? "✓" : ""),
+    h("div", { className: "ag-item-body" },
+      h("div", { className: "ag-item-text" }, it.text),
+      meta.length > 0 ? h("div", { className: "ag-item-meta" }, ...meta) : null
+    ),
+    h("button", { className: "ag-del", onClick: () => agendaDelete(it.id), title: "Borrar" }, "×")
+  );
+}
+
+function renderAgenda(app) {
+  agendaRollover();
+
+  const items = agenda.items;
+  const carried  = items.filter(it => !it.done && (it.carryCount || 0) > 0)
+                        .sort((a,b) => (b.carryCount||0) - (a.carryCount||0));
+  const fresh    = items.filter(it => !it.done && !(it.carryCount || 0));
+  const doneList = items.filter(it => it.done);
+  const stale    = carried.filter(it => (it.carryCount || 0) >= AG_STALE_DAYS);
+  const pendingCount = carried.length + fresh.length;
+
+  // Encabezado de fecha
+  app.appendChild(h("div", { className: "ag-datehead" },
+    h("div", { className: "ag-datehead-day" }, agendaLongDate(new Date())),
+    h("div", { className: "ag-datehead-count" },
+      items.length === 0
+        ? "sin tareas"
+        : [h("strong", null, String(doneList.length)), ` / ${items.length} hechas`]
+    )
+  ));
+
+  // Alerta de arrastre
+  if (carried.length > 0) {
+    const worst = carried[0];
+    const d = worst.carryCount || 1;
+    app.appendChild(h("div", { className: "ag-alert" + (stale.length > 0 ? "" : " soft") },
+      h("div", { className: "ag-alert-icon" }, stale.length > 0 ? "▲" : "⟲"),
+      h("div", null,
+        h("div", { className: "ag-alert-title" },
+          `${carried.length} ${carried.length === 1 ? "tarea viene" : "tareas vienen"} de días anteriores`),
+        h("div", { className: "ag-alert-text" },
+          stale.length > 0
+            ? `"${worst.text}" lleva ${d} ${d === 1 ? "día" : "días"} sin hacerse. O la hacés hoy, o la borrás.`
+            : "No arrancan de cero: se arrastraron solas para que no se pierdan.")
+      )
+    ));
+  }
+
+  // Alta rápida
+  const input = h("input", {
+    className: "ag-add-input", id: "ag-input", type: "text",
+    placeholder: "Anotá algo para hoy…", autocomplete: "off",
+    onKeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); agendaAdd(); } }
+  });
+  app.appendChild(h("div", { className: "ag-add" },
+    input,
+    h("button", { className: "ag-add-btn", onClick: agendaAdd, title: "Agregar" }, "+")
+  ));
+
+  // Listas
+  if (items.length === 0) {
+    app.appendChild(h("div", { className: "ag-empty" },
+      h("div", null, "La agenda está vacía."),
+      h("div", { style: { marginTop: "6px", color: "var(--text-ghost)" } },
+        "Anotá lo que tenés que hacer hoy. Lo que quede sin tachar pasa solo al día siguiente.")
+    ));
+  } else {
+    if (carried.length > 0) {
+      app.appendChild(h("div", { className: "ag-group-label" + (stale.length > 0 ? " warn" : "") }, "Vienen de antes"));
+      carried.forEach(it => app.appendChild(agendaItemEl(it)));
+    }
+    if (fresh.length > 0) {
+      app.appendChild(h("div", { className: "ag-group-label" }, carried.length > 0 ? "De hoy" : "Pendientes"));
+      fresh.forEach(it => app.appendChild(agendaItemEl(it)));
+    }
+    if (doneList.length > 0) {
+      app.appendChild(h("div", { className: "ag-group-label" }, `Hechas · ${doneList.length}`));
+      doneList.forEach(it => app.appendChild(agendaItemEl(it)));
+    }
+    if (pendingCount === 0 && doneList.length > 0) {
+      app.appendChild(h("div", { className: "ag-empty", style: { paddingBottom: "10px", color: "var(--green)" } },
+        "Día limpio. No queda nada pendiente."));
+    }
+  }
+
+  // Historial
+  if (agenda.history.length > 0) {
+    const hist = h("div", { className: "ag-hist" },
+      h("div", { className: "ag-hist-title" }, "Historial")
+    );
+
+    agenda.history.slice(0, agendaUI.histLimit).forEach((day, idx) => {
+      const total = day.items.length;
+      const ok = day.items.filter(i => i.done).length;
+      const missed = total - ok;
+      const key = idx + "|" + day.date;
+      const isOpen = !!agendaUI.openDays[key];
+      const dot = missed === 0 ? "var(--green)" : ok === 0 ? "var(--red)" : "var(--yellow)";
+
+      const dayEl = h("div", { className: "ag-day" + (isOpen ? " open" : "") },
+        h("div", { className: "ag-day-head", onClick: () => agendaToggleDay(key) },
+          h("span", { className: "ag-day-arrow" }, "▶"),
+          h("span", { className: "ag-day-dot", style: { background: dot } }),
+          h("span", { className: "ag-day-date" }, agendaShortDate(day.date)),
+          h("span", { className: "ag-day-score" }, `${ok}/${total}`)
+        )
+      );
+
+      if (isOpen) {
+        const body = h("div", { className: "ag-day-body" });
+        day.items.forEach(i => {
+          body.appendChild(h("div", { className: "ag-day-row " + (i.done ? "ok" : "miss") },
+            h("span", { className: "mark" }, i.done ? "✓" : "○"),
+            h("span", null, i.text)
+          ));
+        });
+        dayEl.appendChild(body);
+      }
+      hist.appendChild(dayEl);
+    });
+
+    if (agenda.history.length > agendaUI.histLimit) {
+      hist.appendChild(h("button", { className: "ag-hist-more", onClick: agendaMoreHistory },
+        `Ver días anteriores (${agenda.history.length - agendaUI.histLimit})`));
+    }
+    app.appendChild(hist);
+  }
 }
 
 // Timer based on Date.now() — survives backgrounding
@@ -1742,13 +2198,23 @@ function renderMain() {
 
   // Tabs
   const tabs = h("div", { className: "tabs" },
-    ...[["plan","◎","Planificar"],["focus","▶","Foco"],["review","◆","Revisión"]].map(([key, icon, label]) =>
+    ...[["plan","◎","Planificar"],["focus","▶","Foco"],["review","◆","Revisión"],["agenda","☰","Agenda"]].map(([key, icon, label]) =>
       h("button", { className: `tab${state.phase === key ? " active" : ""}`, onClick: () => setPhase(key) },
         h("span", { className: "tab-icon" }, icon), label
       )
     )
   );
   app.appendChild(tabs);
+
+  // ---- AGENDA (sección aparte: no muestra stats ni reset del sistema de foco) ----
+  if (state.phase === "agenda") {
+    renderAgenda(app);
+    const brand = document.createElement("div");
+    brand.style.cssText = "margin-top:40px;text-align:center;font-size:11px;color:#3a2550;letter-spacing:0.08em;font-weight:600;font-family:var(--font)";
+    brand.textContent = "■ cirosan";
+    app.appendChild(brand);
+    return;
+  }
 
   // Stats
   if (state.tasks.length > 0) {
@@ -2151,7 +2617,12 @@ function renderNotifIndicator() {
 
 // Init
 load();
+agendaLoad();
 render();
+agendaNotifyCarried();
+
+// Si la app queda abierta y cruza la medianoche, cerrar el día de la agenda solo
+setInterval(() => { if (agendaRollover()) render(); }, 60000);
 
 // Request notification permission on first interaction (browsers require user gesture)
 document.addEventListener("click", function initNotifications() {
