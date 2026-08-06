@@ -243,6 +243,8 @@
   body.deep .tabs,
   body.deep .stats,
   body.deep .input-area,
+  body.deep .ag-pick,
+  body.deep .quick-start,
   body.deep .task-card:not(.active),
   body.deep .section-label,
   body.deep .btn-reset,
@@ -778,6 +780,47 @@
     color: var(--text-void); font-size: 13.5px; line-height: 1.7;
   }
 
+  /* Puente Agenda → Planificar */
+  .ag-pick { margin-bottom: 18px; }
+  .ag-pick-head {
+    display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px;
+  }
+  .ag-pick-title {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--text-ghost);
+  }
+  .ag-pick-sub { font-size: 11px; color: var(--text-void); font-family: var(--mono); }
+  .ag-pick-row { display: flex; flex-wrap: wrap; gap: 7px; }
+  .ag-chip {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 8px 13px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 999px;
+    color: var(--text-dim); font-size: 12.5px; font-family: var(--font);
+    cursor: pointer; text-align: left; max-width: 100%;
+    transition: border-color 0.15s, color 0.15s, background 0.15s;
+  }
+  .ag-chip:hover { border-color: var(--accent); color: var(--text-bright); }
+  .ag-chip.on {
+    border-color: var(--accent); background: var(--accent-light);
+    color: var(--text-bright); font-weight: 500;
+  }
+  .ag-chip-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 240px; }
+  .ag-chip-days {
+    font-family: var(--mono); font-size: 9.5px; padding: 2px 6px; border-radius: 5px;
+    background: rgba(250,204,21,0.12); color: var(--yellow); flex-shrink: 0;
+  }
+  .ag-chip-days.stale { background: rgba(248,113,113,0.13); color: var(--red); }
+
+  .ag-linked {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 9.5px; font-family: var(--mono); letter-spacing: 0.04em;
+    padding: 2px 7px; border-radius: 5px;
+    background: var(--accent-light); color: #b39ddb;
+  }
+  .ag-pick-note {
+    margin-top: 9px; font-size: 11px; color: var(--text-void); line-height: 1.5;
+  }
+
   /* Historial */
   .ag-hist { margin-top: 40px; padding-top: 24px; border-top: 1px solid var(--border); }
   .ag-hist-title {
@@ -899,6 +942,7 @@ let state = {
   newEstimate: "30",
   newPriority: "media",
   newCategory: "Freelance",
+  newFromAgendaId: null,
   hourlyRate: 33,
   deepMode: false,
   // Break state
@@ -934,6 +978,7 @@ function load() {
         return;
       }
       Object.assign(state, s);
+      if (state.phase === "focus") state.phase = "plan"; // la tab Foco se fusionó con Planificar
       // Resume timer if was running
       if (state.isRunning && state.startedAt) {
         startTimer();
@@ -1119,6 +1164,84 @@ function agendaShortDate(dateStr) {
   return `${days[d.getDay()]} ${d.getDate()} ${months[d.getMonth()]}`;
 }
 
+/* ---- Puente: traer una tarea de la agenda al sistema de foco ----
+   La agenda es el "qué hay que hacer". Planificar/Foco es el "cuánto tarda".
+   Quedan vinculados por agendaId: al completar en Foco se tacha en la agenda,
+   así no se arrastra al día siguiente algo que ya se hizo. ---- */
+
+// Items de la agenda que todavía no fueron traídos al sistema de foco
+function agendaSelectable() {
+  const enFoco = new Set(state.tasks.filter(t => t.agendaId).map(t => t.agendaId));
+  return agenda.items
+    .filter(it => !it.done && !enFoco.has(it.id))
+    .sort((a,b) => (b.carryCount||0) - (a.carryCount||0));
+}
+
+// ¿Esta tarea de la agenda ya está cargada en Foco?
+function agendaLinkedTask(agendaItemId) {
+  return state.tasks.find(t => t.agendaId === agendaItemId);
+}
+
+function agendaPickForPlan(id) {
+  const it = agenda.items.find(x => x.id === id);
+  if (!it) return;
+  if (state.newFromAgendaId === id) {
+    // Segundo click: deseleccionar
+    state.newFromAgendaId = null;
+    state.newTask = "";
+  } else {
+    state.newFromAgendaId = id;
+    state.newTask = it.text;
+  }
+  save(); render();
+  const input = document.querySelector(".task-input");
+  if (input) input.focus();
+}
+
+// Se llama desde completeTask(): tacha en la agenda lo que se terminó en Foco
+function agendaMarkDoneFromTask(task) {
+  if (!task || !task.agendaId) return;
+  const it = agenda.items.find(x => x.id === task.agendaId);
+  if (!it || it.done) return;
+  it.done = true;
+  it.completedAt = formatClock(new Date());
+  agendaSave();
+}
+
+function renderAgendaPicker(app) {
+  agendaRollover();
+  const pickables = agendaSelectable();
+  if (pickables.length === 0) return;
+
+  const head = h("div", { className: "ag-pick-head" },
+    h("span", { className: "ag-pick-title" }, "Traer de la agenda"),
+    h("span", { className: "ag-pick-sub" }, `${pickables.length} sin planificar`)
+  );
+
+  const row = h("div", { className: "ag-pick-row" });
+  pickables.forEach(it => {
+    const carry = it.carryCount || 0;
+    const chip = h("button", {
+      className: "ag-chip" + (state.newFromAgendaId === it.id ? " on" : ""),
+      onClick: () => agendaPickForPlan(it.id),
+      title: carry > 0 ? `Arrastrada hace ${carry} ${carry === 1 ? "día" : "días"}` : "Tarea de hoy",
+    },
+      h("span", { className: "ag-chip-txt" }, it.text),
+      carry > 0
+        ? h("span", { className: "ag-chip-days" + (carry >= AG_STALE_DAYS ? " stale" : "") }, `${carry}d`)
+        : null
+    );
+    row.appendChild(chip);
+  });
+
+  const block = h("div", { className: "ag-pick" }, head, row);
+  if (state.newFromAgendaId) {
+    block.appendChild(h("div", { className: "ag-pick-note" },
+      "Ponele tiempo y prioridad abajo. Cuando la termines en Foco, se tacha sola en la agenda."));
+  }
+  app.appendChild(block);
+}
+
 function agendaItemEl(it) {
   const carry = it.carryCount || 0;
   const cls = "ag-item" + (it.done ? " done" : carry >= AG_STALE_DAYS ? " stale" : carry > 0 ? " carried" : "");
@@ -1133,6 +1256,10 @@ function agendaItemEl(it) {
   }
   if (it.done && it.completedAt) {
     meta.push(h("span", null, `✓ ${it.completedAt}`));
+  }
+  const linked = !it.done ? agendaLinkedTask(it.id) : null;
+  if (linked) {
+    meta.push(h("span", { className: "ag-linked" }, `▶ planificada · ${formatEst(linked.estimateMin)}`));
   }
 
   return h("div", { className: cls },
@@ -1629,9 +1756,11 @@ function addTask() {
     completedAtTime: null,
     startedAtHour: null,
     feedback: null, // {focus: 1-5, energy: 1-5, distractions: []}
+    agendaId: state.newFromAgendaId, // vínculo con la agenda, si vino de ahí
   });
   state.newTask = "";
   state.newDesc = "";
+  state.newFromAgendaId = null;
   save(); render();
 }
 
@@ -1698,7 +1827,6 @@ function startTask(id) {
     task.startedAtTime = formatClock(new Date());
     task.startedAtHour = new Date().getHours();
   }
-  if (state.phase === "plan") state.phase = "focus";
   startTimer();
   save(); render();
 }
@@ -1737,6 +1865,7 @@ function completeTask(id) {
     t.done = true;
     t.actualSeconds = t.accumulatedSeconds + extra;
     t.completedAtTime = formatClock(new Date());
+    agendaMarkDoneFromTask(t);
   }
   playSound("task-end");
   save(); render();
@@ -2183,7 +2312,7 @@ function renderMain() {
   app.appendChild(header);
 
   // Quick start banner (only in plan phase, with pending tasks, not running)
-  if (state.phase === "plan" && top && !state.isRunning) {
+  if (state.phase === "plan" && top && !state.isRunning && !getActiveTask()) {
     const cat = CATEGORIES[top.category] || { color: "var(--text-muted)" };
     const banner = h("div", { className: "quick-start" },
       h("div", { className: "quick-start-info" },
@@ -2198,7 +2327,7 @@ function renderMain() {
 
   // Tabs
   const tabs = h("div", { className: "tabs" },
-    ...[["plan","◎","Planificar"],["focus","▶","Foco"],["review","◆","Revisión"],["agenda","☰","Agenda"]].map(([key, icon, label]) =>
+    ...[["plan","◎","Planificar"],["review","◆","Revisión"],["agenda","☰","Agenda"]].map(([key, icon, label]) =>
       h("button", { className: `tab${state.phase === key ? " active" : ""}`, onClick: () => setPhase(key) },
         h("span", { className: "tab-icon" }, icon), label
       )
@@ -2240,6 +2369,46 @@ function renderMain() {
 
   // ---- PLAN ----
   if (state.phase === "plan") {
+    // ---- Panel de la tarea activa (antes vivía en la tab Foco) ----
+    if (active && state.isRunning) {
+      const elapsed = getElapsed();
+      const totalSec = active.accumulatedSeconds + elapsed;
+      const progress = (totalSec / (active.estimateMin * 60)) * 100;
+
+      app.appendChild(h("div", { className: "focus-panel" },
+        h("div", { className: "focus-bar", id: "focus-progress-bar", style: {
+          width: Math.min(progress, 100) + "%",
+          background: progress > 100 ? "linear-gradient(90deg, #facc15, #f87171)" : "linear-gradient(90deg, #5a3780, #9b62d9)"
+        }}),
+        h("div", { className: "focus-label" }, h("span", { className: "pulse-dot" }), "EN FOCO · ", active.category || "—"),
+        h("div", { className: "focus-task-name" }, active.name),
+        active.description ? h("div", { className: "task-desc", style: "margin-bottom:8px" }, active.description) : null,
+        h("div", { className: "focus-time-row" },
+          h("span", { className: "focus-time" + (progress > 100 ? " over" : ""), id: "focus-timer" }, formatTime(totalSec)),
+          h("span", { className: "focus-est" }, `/ ${formatEst(active.estimateMin)}`)
+        ),
+        h("div", { className: "focus-warning", id: "focus-warning", style: { display: progress > 100 ? "block" : "none" } }, "⚠ Pasaste el tiempo estimado"),
+        h("div", { className: "focus-actions" },
+          h("button", { className: "btn btn-pause", onClick: pauseTask }, "⏸ Pausar"),
+          h("button", { className: "btn btn-complete", onClick: () => completeTask(active.id) }, "✓ Completar"),
+        )
+      ));
+    }
+
+    if (active && !state.isRunning) {
+      app.appendChild(h("div", { className: "focus-panel" },
+        h("div", { className: "focus-label" }, "EN PAUSA"),
+        h("div", { className: "focus-task-name" }, active.name),
+        h("div", { className: "focus-actions" },
+          h("button", { className: "btn btn-complete", onClick: resumeTask }, "▶ Continuar"),
+          h("button", { className: "btn btn-pause", onClick: () => completeTask(active.id) }, "✓ Completar"),
+        )
+      ));
+    }
+
+    // ---- Traer tareas desde la agenda ----
+    renderAgendaPicker(app);
+
     // Input
     const input = h("input", {
       className: "task-input", type: "text", placeholder: "¿Qué vas a hacer?",
@@ -2309,57 +2478,6 @@ function renderMain() {
       ));
     }
 
-    pending.forEach(t => app.appendChild(renderTaskCard(t, true)));
-
-    if (state.tasks.length > 0 && pending.length > 0) {
-      app.appendChild(h("button", { className: "btn-start-day", onClick: () => requestStartTask(getTopPriority().id) }, "Empezar a trabajar →"));
-    }
-  }
-
-  // ---- FOCUS ----
-  if (state.phase === "focus") {
-    if (active && state.isRunning) {
-      const elapsed = getElapsed();
-      const totalSec = active.accumulatedSeconds + elapsed;
-      const progress = (totalSec / (active.estimateMin * 60)) * 100;
-
-      const panel = h("div", { className: "focus-panel" },
-        h("div", { className: "focus-bar", id: "focus-progress-bar", style: {
-          width: Math.min(progress, 100) + "%",
-          background: progress > 100 ? "linear-gradient(90deg, #facc15, #f87171)" : "linear-gradient(90deg, #5a3780, #9b62d9)"
-        }}),
-        h("div", { className: "focus-label" }, h("span", { className: "pulse-dot" }), "EN FOCO · ", active.category || "—"),
-        h("div", { className: "focus-task-name" }, active.name),
-        active.description ? h("div", { className: "task-desc", style: "margin-bottom:8px" }, active.description) : null,
-        h("div", { className: "focus-time-row" },
-          h("span", { className: "focus-time" + (progress > 100 ? " over" : ""), id: "focus-timer" }, formatTime(totalSec)),
-          h("span", { className: "focus-est" }, `/ ${formatEst(active.estimateMin)}`)
-        ),
-        h("div", { className: "focus-warning", id: "focus-warning", style: { display: progress > 100 ? "block" : "none" } }, "⚠ Pasaste el tiempo estimado"),
-        h("div", { className: "focus-actions" },
-          h("button", { className: "btn btn-pause", onClick: pauseTask }, "⏸ Pausar"),
-          h("button", { className: "btn btn-complete", onClick: () => completeTask(active.id) }, "✓ Completar"),
-        )
-      );
-      app.appendChild(panel);
-    }
-
-    if (active && !state.isRunning) {
-      // Paused state — show resume button
-      app.appendChild(h("div", { className: "focus-panel" },
-        h("div", { className: "focus-label" }, "EN PAUSA"),
-        h("div", { className: "focus-task-name" }, active.name),
-        h("div", { className: "focus-actions" },
-          h("button", { className: "btn btn-complete", onClick: resumeTask }, "▶ Continuar"),
-          h("button", { className: "btn btn-pause", onClick: () => completeTask(active.id) }, "✓ Completar"),
-        )
-      ));
-    }
-
-    if (!active && pending.length > 0) {
-      app.appendChild(h("div", { className: "center-msg" }, "Elegí una tarea para arrancar"));
-    }
-
     if (pending.length === 0 && completed.length > 0) {
       app.appendChild(h("div", { className: "done-celebration" },
         h("div", { className: "done-emoji" }, "🎉"),
@@ -2375,7 +2493,11 @@ function renderMain() {
       completed.forEach(t => app.appendChild(renderTaskCard(t, false)));
     }
 
-    if (state.tasks.length > 0 && completed.length > 0 && pending.length > 0) {
+    if (!active && pending.length > 0) {
+      app.appendChild(h("button", { className: "btn-start-day", onClick: () => requestStartTask(getTopPriority().id) }, "Empezar a trabajar →"));
+    }
+
+    if (completed.length > 0 && pending.length > 0) {
       app.appendChild(h("button", { className: "btn-review", onClick: () => { if (state.isRunning) pauseTask(); setPhase("review"); } }, "Ver revisión del día ◆"));
     }
   }
@@ -2568,7 +2690,7 @@ function renderTaskCard(task, showActions) {
 function renderDeepToggle() {
   const existing = document.getElementById("deep-toggle");
   if (existing) existing.remove();
-  if (state.phase !== "focus" || !state.activeTaskId) return;
+  if (state.phase !== "plan" || !state.activeTaskId) return;
   const btn = document.createElement("button");
   btn.id = "deep-toggle";
   btn.className = "deep-toggle" + (state.deepMode ? " on" : "");
